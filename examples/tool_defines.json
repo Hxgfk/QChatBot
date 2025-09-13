@@ -1,0 +1,31 @@
+{
+  "tools": [
+    {
+      "name": "Datetime",
+      "when": "在询问任何和当前时间有关的问题时调用",
+      "config": {
+        "url": "https://api.uuni.cn//api/time",
+        "method": "get",
+        "requires": {},
+        "returns": {
+          "date": "<当前北京时间>",
+          "weekday": "<当前星期几>"
+        },
+        "request_format": {
+          "header": {
+            "Content-Type": "application/json"
+          }
+        },
+        "response_processor": [
+          {
+            "operation": "clip_obj",
+            "save_keys": [
+              "date",
+              "weekday"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+.venv
+chat_history
+chat_history_*
+data
+logs
+napcat
+.idea
+
+kalium
+*.iml

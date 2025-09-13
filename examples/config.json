@@ -1,0 +1,10 @@
+{
+  "prompt_file": "prompt.md",
+  "qq_uid": "<你的QQ号>",
+  "tool_defs_path": "tool_defines.json",
+  "api": {
+    "url": "<你的API地址>",
+    "token": "<你的API Token>",
+    "model": "<你要用的模型名称>"
+  }
+}
