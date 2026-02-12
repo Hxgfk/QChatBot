@@ -557,12 +557,16 @@ async def maybe_handle_tools(raw_reply: str, messages_so_far: List[Dict[str, Any
     - messages_so_far: 这次对话的 messages（不含这条 raw_reply）
     - 返回：最终给用户的文本
     """
+    global GROUP_RETURN_COUNT
     current_messages = list(messages_so_far)
     last_assistant_text = raw_reply
     steps = 0
     while steps < step_limit:
         call = _extract_first_tools_exec_block(last_assistant_text)
         if not call:
+            if ctx.is_group:
+                if GROUP_RETURN_COUNT < 0: GROUP_RETURN_COUNT = 0
+                if GROUP_RETURN_COUNT > 0: GROUP_RETURN_COUNT -= 1
             return last_assistant_text
         name, args, span = call
         # 把这次的 assistant（含 Tools.exec）加入上下文
@@ -577,12 +581,15 @@ async def maybe_handle_tools(raw_reply: str, messages_so_far: List[Dict[str, Any
             last_assistant_text = await call_openai_with_retry(current_messages)
         except Exception as e:
             _log.warning(f"工具后续调用 LLM 失败: {e}")
+            if ctx.is_group:
+                if GROUP_RETURN_COUNT < 0: GROUP_RETURN_COUNT = 0
+                if GROUP_RETURN_COUNT > 0: GROUP_RETURN_COUNT -= 1
             # 失败则直接把工具返回展示出来
             return safe_pretty_json(tool_res)
         steps += 1
-    global GROUP_RETURN_COUNT
-    GROUP_RETURN_COUNT -= 1
-    if GROUP_RETURN_COUNT < 0: GROUP_RETURN_COUNT = 0
+    if ctx.is_group:
+        if GROUP_RETURN_COUNT < 0: GROUP_RETURN_COUNT = 0
+        if GROUP_RETURN_COUNT > 0: GROUP_RETURN_COUNT -= 1
     return last_assistant_text  # 超过步数上限，直接返回最后一条
 
 async def call_ai_with_tools(messages: List[Dict[str, Any]], ctx: ChatContext) -> str:
@@ -743,7 +750,7 @@ async def on_group_message(msg: GroupMessage):
     if str(uid) == str(msg.self_id):
         return
     global GROUP_RETURN_COUNT
-    if GROUP_RETURN_COUNT+1 > abilities.get("max_group_return_count"):
+    if GROUP_RETURN_COUNT > abilities.get("max_group_return_count"):
         return
 
     user_name = msg.sender.card or msg.sender.nickname or str(uid)
@@ -784,6 +791,7 @@ async def on_group_message(msg: GroupMessage):
     pending_at_tasks[debounce_key] = {"ts": trigger_ts, "task": None}
 
     async def delayed_respond_for_group():
+        global GROUP_RETURN_COUNT
         try:
             await asyncio.sleep(_group_wait_seconds(msg.group_id))
             latest = pending_at_tasks.get(debounce_key)
@@ -1033,7 +1041,7 @@ if __name__ == "__main__":
 
         # 在单独线程里跑 bot.run()，让 asyncio loop 持续运行
         import threading
-        t = threading.Thread(target=lambda: bot.run(bt_uin=qq_uid, enable_webui_interaction=False), daemon=True)
+        t = threading.Thread(target=lambda: bot.run(bt_uin=qq_uid, enable_webui_interaction=True), daemon=True)
         t.start()
 
         try:

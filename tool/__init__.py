@@ -1,4 +1,4 @@
-
+#encoding=utf-8
 """
 High-level package initializer for the tool runtime.
 

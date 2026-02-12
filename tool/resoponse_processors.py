@@ -1,6 +1,6 @@
+#encoding=utf-8
 import re
-from typing import Optional, Iterable, Callable, Any, List, Union
-import copy
+from typing import Optional, Iterable, Callable
 
 types_map = {
     "list": list,

@@ -1,5 +1,6 @@
+#encoding=utf-8
+import os, sys, logging
 from executors import ToolConstructor, ChatContext
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +20,11 @@ class Tools:
         self.tools = {}
 
     def load(self, data: list):
+        cwd = os.getcwd()
+        try:
+            sys.path.index(cwd)
+        except ValueError:
+            sys.path.insert(0, cwd)
         for tool_data in data:
             if tool_data["name"] in self.tools:
                 logger.warning(f"工具[{tool_data['name']}]加载失败,已存在同名工具")
@@ -29,9 +35,10 @@ class Tools:
                         self.tools[tool_data["name"]] = construct_pyimpl_tool(tool_data)
                 else:
                     self.tools[tool_data["name"]] = construct_api_tool(tool_data)
+                logger.info(f"工具[{tool_data["name"]}]加载成功")
             except Exception as e:
-                raise e
                 logger.warning(f"工具[{tool_data["name"]}]加载失败：{e}")
+                raise e
 
     def exec(self, name: str, params: dict={}, ctx: ChatContext=None):
         if name in self.tools:
